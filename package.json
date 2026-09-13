@@ -1,0 +1,50 @@
+{
+  "name": "diginno-opencode-run-groups",
+  "version": "0.3.0",
+  "description": "Collapse OpenCode processing into expandable Run summaries while keeping questions and final answers visible.",
+  "type": "module",
+  "license": "MIT",
+  "author": "ningzimu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nguyenngothuong/opencode-run-groups.git"
+  },
+  "homepage": "https://github.com/nguyenngothuong/opencode-run-groups",
+  "bugs": "https://github.com/nguyenngothuong/opencode-run-groups/issues",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "tui",
+    "fold",
+    "tool-output"
+  ],
+  "oc-plugin": [
+    "tui"
+  ],
+  "exports": {
+    "./tui": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "scripts",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "turns.js",
+    "summary.js",
+    "README.vi.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "install:plugin": "node scripts/configure.mjs install",
+    "uninstall:plugin": "node scripts/configure.mjs uninstall",
+    "check": "node --check index.js && node --check turns.js && node --check summary.js && node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1"
+  },
+  "private": true
+}
