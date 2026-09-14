@@ -21,7 +21,7 @@ Illustrative values. The status line uses the theme's status color; metadata use
 Tested with **OpenCode 1.18.29**. The installer/tests require **Node.js 22+** and Git.
 
 ```sh
-git clone --branch v0.3.0 https://github.com/nguyenngothuong/opencode-run-groups.git
+git clone --branch v0.3.1 https://github.com/nguyenngothuong/opencode-run-groups.git
 cd opencode-run-groups
 npm ci --ignore-scripts
 npm run install:plugin
@@ -47,7 +47,7 @@ If both `tui.json` and `tui.jsonc` exist, select one explicitly. This extension 
 - The plugin registers **Xem tất cả tool** (all tool details) as a fallback command for inspecting tool records the row matcher cannot render inline.
 - Some inherited detail messages remain in Chinese; custom commands and warnings are Vietnamese. Tool names and output keep their original text.
 
-An assistant message is treated as a final answer only when it has completed and its finish reason is neither `tool-calls` nor `unknown`. Ordinary progress text stays inside the folded run. If final-answer nodes cannot be matched, or the assistant has an error, content is left visible instead of risking a hidden answer/error.
+An assistant message is treated as a final answer only when it has completed and its finish reason is neither `tool-calls` nor `unknown`. Ordinary progress text stays inside the folded run. While waiting for final-answer nodes to mount, already-folded progress stays folded and unrecognized new content stays visible. An assistant error restores native content for inspection.
 
 ## Read the summary
 
@@ -69,7 +69,8 @@ Usage/cost totals cover the **parent turn**. Child-session usage is not fetched 
 
 This plugin modifies OpenCode's **internal render tree**, not the executable. Compatibility with other OpenCode versions, terminals, and future updates is not guaranteed.
 
-- Ten automated tests cover grouping/final-answer handling, UI visibility/restoration, metrics, and configuration installation/removal.
+- Eleven automated tests cover grouping/final-answer handling, UI visibility/restoration, streaming update ordering, metrics, and configuration installation/removal.
+- v0.3.1 reconciles visibility before OpenTUI layout and batches events per frame. A local PTY test inserting 40 synthetic streaming rows emitted all 40 rows to the terminal with v0.3.0, and none while collapsed with v0.3.1. This is a rendering regression check, not a model/API or general speed benchmark.
 - Local OpenCode 1.18.29 PTY checks exercised nested tool expansion and whole-run toggling with synthetic data.
 - An isolated private-session copy retained all eight loaded final-answer blocks through collapse/expand/collapse. One leading thinking line remained visible where paginated history lacked a usable anchor. The private data is not in this repository.
 - Full-history edge cases and long-running memory/performance still need broader testing. Earlier 300-tool latency measurements applied to the simpler tool-only prototype, so this version makes no numerical speedup claim.

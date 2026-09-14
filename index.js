@@ -197,7 +197,12 @@ export default {
         roots.get(record.group.id).push(candidate)
       }
       for (const [host, visible] of hidden) if (host.isDestroyed || !matched.has(host)) { if (!host.isDestroyed) host.visible = visible; hidden.delete(host) }
-      for (const host of matched) { if (!hidden.has(host)) hidden.set(host, host.visible); host.visible = false }
+      for (const host of matched) {
+        // Chuyển quyền giữ trạng thái từ nhóm Run sang widget tool.
+        if (!hidden.has(host)) hidden.set(host, processHidden.has(host) ? processHidden.get(host) : host.visible)
+        processHidden.delete(host)
+        host.visible = false
+      }
       for (const [key, widget] of widgets) if (!roots.has(key) || widget.root.isDestroyed) { remove(widget); widgets.delete(key) }
       for (const group of list) {
         const anchors = roots.get(group.id)
@@ -205,7 +210,7 @@ export default {
         const anchor = anchors[0]
         let widget = widgets.get(group.id)
         if (!widget) {
-          const root = new anchor.host.constructor(api.renderer, { id: `fold-tools-${++serial}`, flexDirection: 'column', paddingLeft: 3, flexShrink: 0 })
+          const root = new anchor.host.constructor(api.renderer, { id: `fold-tools-${++serial}`, visible: false, flexDirection: 'column', paddingLeft: 3, flexShrink: 0 })
           owned.add(root)
           if (group.parts[0].tool === 'task') separate.add(root)
           // Match native inline spacing, skipping the original tool hosts we hide.
@@ -243,14 +248,12 @@ export default {
           if (!nativeHeaders.has(item.node)) nativeHeaders.set(item.node, item.node.visible)
         }
         if (widget.root.parent !== anchor.host.parent || children(anchor.host.parent).indexOf(widget.root) + 1 !== children(anchor.host.parent).indexOf(anchor.host)) anchor.host.parent.insertBefore(widget.root, anchor.host)
-        refresh(widget)
       }
       syncRuns()
     }
     function syncRuns() {
       const list = turns(api.state.session.messages(sessionID), id => api.state.part(id))
-      for (const [node, visible] of processHidden) if (!node.isDestroyed) node.visible = visible
-      processHidden.clear()
+      const nextHidden = new Set()
       const transcript = findTranscript(api.renderer.root)
       const siblings = children(transcript)
       const userIDs = new Set(api.state.session.messages(sessionID).filter(m => m.role === 'user').map(m => m.id))
@@ -297,10 +300,19 @@ export default {
         view.header.fg = info.status === 'error' ? api.theme.current.error : info.status === 'success' ? api.theme.current.success : api.theme.current.primary
         const anchor = segment.find(node => !owned.has(node)) ?? first.root
         if (view.root.parent !== anchor.parent || children(anchor.parent).indexOf(view.root) + 1 !== children(anchor.parent).indexOf(anchor)) anchor.parent.insertBefore(view.root, anchor)
-        if (!expandedRuns.has(run.id) && keep) for (const node of native) {
-          if (keep.has(node)) continue
-          processHidden.set(node, node.visible); node.visible = false
+        if (!expandedRuns.has(run.id) && !run.error) for (const node of native) {
+          // Message hoàn tất có thể đến trước node kết quả: giữ phần đã ẩn,
+          // để node chưa nhận diện hiện ra thay vì bật lại toàn bộ lịch sử.
+          if (keep ? !keep.has(node) : processHidden.has(node)) nextHidden.add(node)
         }
+      }
+      for (const [node, visible] of processHidden) if (node.isDestroyed || !nextHidden.has(node)) {
+        if (!node.isDestroyed) node.visible = visible
+        processHidden.delete(node)
+      }
+      for (const node of nextHidden) {
+        if (!processHidden.has(node)) processHidden.set(node, node.visible)
+        if (node.visible !== false) node.visible = false
       }
       for (const [id, view] of runWidgets) if (!active.has(id)) { remove(view); runWidgets.delete(id); expandedRuns.delete(id) }
       for (const widget of widgets.values()) refresh(widget)
@@ -344,8 +356,42 @@ export default {
       } }, { name: 'fold_tools.list', title: 'Xem tất cả tool', category: 'Plugin', run() { picker(); return true } }],
       bindings: [{ key: 'ctrl+o', cmd: 'fold_tools.toggle', desc: 'Mở / thu gọn quá trình xử lý', preventDefault: true }],
     })
-    const off = [api.event.on('message.part.updated', sweep), api.event.on('message.updated', sweep)]
-    const timer = setInterval(sweep, 1000)
-    api.lifecycle.onDispose(() => { disposed = true; clearInterval(timer); off.forEach(fn => fn()); if (typeof unregister === 'function') unregister(); reset() })
+    // Gom sự kiện của một frame và chạy trước bước tính layout của OpenTUI.
+    // Poll sau khi vẽ sẽ để text mới ló ra rồi làm màn hình co lại.
+    const renderer = api.renderer, root = renderer.root
+    const hasLifecycle = typeof renderer.registerLifecyclePass === 'function' && typeof renderer.unregisterLifecyclePass === 'function'
+    let dirty = true, snapshot = [], lastTranscript, lastRoute
+    const previousLifecycle = root.onLifecyclePass
+    const wasRegistered = renderer.getLifecyclePasses?.().has(root) ?? false
+    function beforeLayout() {
+      previousLifecycle?.call(root)
+      if (disposed) return
+      const transcript = findTranscript(root)
+      const nodes = children(transcript)
+      const route = `${api.route.current.name}:${api.route.current.params?.sessionID ?? ''}`
+      if (!dirty && route === lastRoute && transcript === lastTranscript && nodes.length === snapshot.length && nodes.every((node, i) => node === snapshot[i])) return
+      dirty = false
+      sweep()
+      lastRoute = route; lastTranscript = transcript; snapshot = [...children(transcript)]
+    }
+    function schedule() {
+      if (disposed) return
+      dirty = true
+      if (hasLifecycle) renderer.requestRender?.()
+      else queueMicrotask(() => { if (!disposed && dirty) { dirty = false; sweep() } })
+    }
+    if (hasLifecycle) { root.onLifecyclePass = beforeLayout; renderer.registerLifecyclePass(root) }
+    const off = ['message.part.updated', 'message.updated', 'message.part.delta'].map(name => api.event.on(name, schedule))
+    const timer = setInterval(schedule, 1000)
+    schedule()
+    api.lifecycle.onDispose(() => {
+      disposed = true; clearInterval(timer); off.forEach(fn => fn())
+      if (hasLifecycle && root.onLifecyclePass === beforeLayout) {
+        root.onLifecyclePass = previousLifecycle
+        if (!wasRegistered) renderer.unregisterLifecyclePass(root)
+      }
+      if (typeof unregister === 'function') unregister()
+      reset()
+    })
   },
 }

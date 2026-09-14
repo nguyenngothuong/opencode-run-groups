@@ -21,7 +21,7 @@ Số liệu trên chỉ để minh hoạ. Header dùng màu trạng thái, dòng
 Đã kiểm trên **OpenCode 1.18.29**. Cần Git và Node.js 22 trở lên.
 
 ```sh
-git clone --branch v0.3.0 https://github.com/nguyenngothuong/opencode-run-groups.git
+git clone --branch v0.3.1 https://github.com/nguyenngothuong/opencode-run-groups.git
 cd opencode-run-groups
 npm ci --ignore-scripts
 npm run install:plugin
@@ -48,7 +48,9 @@ Plugin không đổi model, nội dung session hoặc việc thực thi tool.
 
 Plugin phụ thuộc cấu trúc giao diện nội bộ OpenCode. Chưa cam kết các phiên bản/terminal khác.
 
-10 test tự động pass; đã kiểm thao tác TUI bằng dữ liệu giả và bản sao riêng của một session. Khi đóng/mở/đóng, cả 8 khối kết quả đã tải đều giữ hiển thị; vẫn còn một dòng thinking ở đầu phần lịch sử chưa tải đủ/thiếu vị trí neo. Khi không nhận diện được khối kết quả hoặc có lỗi assistant, plugin ưu tiên để nội dung hiện ra. Không chứa transcript cá nhân trong repo.
+11 test tự động pass; đã kiểm thao tác TUI bằng dữ liệu giả và bản sao riêng của một session. Khi đóng/mở/đóng, cả 8 khối kết quả đã tải đều giữ hiển thị; vẫn còn một dòng thinking ở đầu phần lịch sử chưa tải đủ/thiếu vị trí neo. Trong lúc chờ khối kết quả xuất hiện, phần tiến trình đã thu gọn giữ nguyên, nội dung mới chưa nhận diện vẫn hiện. Khi assistant có lỗi, plugin khôi phục nội dung gốc để kiểm tra. Không chứa transcript cá nhân trong repo.
+
+Bản 0.3.1 xử lý thu gọn trước khi tính bố cục, gom sự kiện trong cùng frame và không bật/tắt lại text đã ẩn. Phép thử PTY trên OpenCode 1.18.29 chèn 40 đoạn text mô phỏng streaming: bản 0.3.0 đẩy cả 40 đoạn ra terminal trước khi thu gọn; bản 0.3.1 không đẩy đoạn nào ra khi đang đóng nhóm. Đây là kiểm tra render, không phải phép đo tốc độ model.
 
 Chưa đo bộ nhớ dài hạn hoặc công bố số tăng tốc cho bản gom cả lượt. Output đã bị OpenCode compact/cắt bớt không thể khôi phục.
 

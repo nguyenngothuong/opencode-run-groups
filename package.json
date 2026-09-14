@@ -1,6 +1,6 @@
 {
   "name": "diginno-opencode-run-groups",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Collapse OpenCode processing into expandable Run summaries while keeping questions and final answers visible.",
   "type": "module",
   "license": "MIT",
