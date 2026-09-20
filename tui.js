@@ -178,16 +178,16 @@ export default {
       ctx.keymap.layer(layer)
       registered = true
     }
-    let claims = []
+    let slotDisposers = []
     try {
       register()
     } catch (err) {
       registered = false
-      claims = [
+      slotDisposers = [
         ctx.ui.slot({ append: 'home.footer', render: () => (register(), null) }),
         ctx.ui.slot({ append: 'session.composer.top', render: () => (register(), null) }),
       ]
     }
-    return () => claims.forEach((dispose) => dispose())
+    return () => slotDisposers.forEach((dispose) => dispose())
   },
 }
