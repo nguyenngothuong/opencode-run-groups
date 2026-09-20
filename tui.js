@@ -154,31 +154,40 @@ export default {
       }
     }
 
-    // keymap layers are owned by components — registering from plugin setup throws
-    // "Keymap.Provider is missing". Claim harmless slots and register from their
-    // render, which runs inside the plugin's component tree.
+    // Docs say to register in setup with mode "global". Some builds (2.0.11) throw
+    // "Keymap.Provider is missing" there; fall back to registering from a slot render.
+    const layer = () => ({
+      mode: 'global',
+      priority: 10,
+      commands: [
+        {
+          id: COMMAND_ID,
+          title: 'Run groups: tổng quan session',
+          description: 'Liệt kê các run (câu hỏi → tool calls → trả lời) với calls, turns, tokens, chi phí',
+          group: 'Run groups',
+          palette: true,
+          slash: { name: 'runs' },
+          enabled: () => true,
+          run: () => showOverview(),
+        },
+      ],
+    })
     let registered = false
-    const registerCommand = () => {
+    const register = () => {
       if (registered) return
+      ctx.keymap.layer(layer)
       registered = true
-      ctx.keymap.layer(() => ({
-        commands: [
-          {
-            id: COMMAND_ID,
-            title: 'Run groups: tổng quan session',
-            description: 'Liệt kê các run (câu hỏi → tool calls → trả lời) với calls, turns, tokens, chi phí',
-            group: 'Run groups',
-            palette: true,
-            slash: { name: 'runs' },
-            run: () => showOverview(),
-          },
-        ],
-      }))
     }
-    const claims = [
-      ctx.ui.slot({ append: 'home.footer', render: () => (registerCommand(), null) }),
-      ctx.ui.slot({ append: 'session.composer.top', render: () => (registerCommand(), null) }),
-    ]
+    let claims = []
+    try {
+      register()
+    } catch (err) {
+      registered = false
+      claims = [
+        ctx.ui.slot({ append: 'home.footer', render: () => (register(), null) }),
+        ctx.ui.slot({ append: 'session.composer.top', render: () => (register(), null) }),
+      ]
+    }
     return () => claims.forEach((dispose) => dispose())
   },
 }
