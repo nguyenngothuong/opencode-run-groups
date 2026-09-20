@@ -1,6 +1,6 @@
 {
   "name": "diginno-opencode-run-groups",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Collapse OpenCode processing into expandable Run summaries while keeping questions and final answers visible.",
   "type": "module",
   "license": "MIT",
@@ -22,7 +22,7 @@
     "tui"
   ],
   "exports": {
-    "./tui": "./index.js"
+    "./tui": "./tui.js"
   },
   "files": [
     "index.js",

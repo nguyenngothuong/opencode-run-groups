@@ -33,6 +33,21 @@ Bộ cài sao lưu cấu hình, giữ comment JSONC và các thiết lập khác
 
 Chọn file cấu hình riêng: thêm `-- --config /duong-dan/tui.jsonc` vào lệnh cài/gỡ. Nếu có cả tui.json và tui.jsonc, phải chọn rõ file.
 
+## Hỗ trợ OpenCode v2 (0.4.0)
+
+Một checkout phục vụ cả hai thế hệ TUI:
+
+- **v1** (1.18.x): giữ nguyên — loader đọc `index.js` qua file URL trong `tui.json`.
+- **v2** (>= 2.0.7): entrypoint mới `tui.js`. v2 resolve plugin theo *thư mục* và đòi TUI entry là `tui.js`, nên đăng ký thư mục (không phải `index.js`) trong `~/.config/opencode/cli.json`:
+
+```json
+{ "plugins": ["file:///duong-dan-tuyet-doi/toi/opencode-run-groups"] }
+```
+
+API TUI plugin của v2 không có slot cho timeline hội thoại nên trải nghiệm fold-inline của v1 không tái lập được bên v2. Bản v2 giữ phần giá trị đọc: lệnh slash `/runs` (có trong palette Ctrl+P, nhóm *Run groups*) liệt kê mọi run của session hiện tại — calls, turns, thời lượng, tokens, cache, chi phí — và xem chi tiết tool của từng run. Run được tính từ message v2 (câu hỏi `user` → các lượt `assistant` → tool calls).
+
+Nếu `cli.json` còn entry cũ `file://…/index.js` từ thời pre-2.0, thay bằng dạng thư mục ở trên; v2 bỏ qua entry cũ một cách âm thầm.
+
 ## Cách dùng
 
 - Click **Run**: mở/thu gọn toàn bộ quá trình xử lý.

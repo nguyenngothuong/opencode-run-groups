@@ -39,6 +39,21 @@ npm run install:plugin -- --config /path/to/tui.jsonc
 
 If both `tui.json` and `tui.jsonc` exist, select one explicitly. This extension does not change provider/model settings, execute tool calls, or rewrite your session history.
 
+## OpenCode v2 support (0.4.0)
+
+One checkout now serves both TUI generations:
+
+- **v1** (1.18.x): unchanged — the loader reads `index.js` through your `tui.json` file URL.
+- **v2** (>= 2.0.7): a new `tui.js` entrypoint. v2 resolves a plugin *directory* and expects the TUI entry to be `tui.js`, so register the directory (not `index.js`) in `~/.config/opencode/cli.json`:
+
+```json
+{ "plugins": ["file:///absolute/path/to/opencode-run-groups"] }
+```
+
+v2's TUI plugin API has no slot for the conversation timeline, so the v1 fold-inline experience cannot be reproduced there. The v2 entrypoint keeps the reading value instead: a `/runs` slash command (also in the Ctrl+P palette, group *Run groups*) that lists every run of the current session — calls, turns, duration, tokens, cache and cost — and shows per-run tool details on selection. Run aggregation is computed from v2 session messages (`user` message → assistant turns → tool calls).
+
+If your `cli.json` still carries the pre-2.0 `file://…/index.js` entry, replace it with the directory form above; v2 silently ignores the old entry.
+
 ## Use
 
 - Click the **Run** header to expand/collapse the whole processing sequence.
